@@ -1,0 +1,15 @@
+Options -Indexes
+DirectoryIndex index.html
+<FilesMatch "(^\.|\.(env|sql|log|ini|bak)$)">
+  Require all denied
+</FilesMatch>
+RewriteEngine On
+# Pasta privada do serviço PHP: nunca acessível pelo navegador.
+RewriteRule ^vistoriaautos-service(?:/|$) - [F,END]
+RewriteRule ^api(?:/.*)?$ api/index.php [END]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [END]
+# Arquivos ausentes não devem receber HTML.
+RewriteRule \.[a-zA-Z0-9]{1,8}$ - [END]
+RewriteRule ^ index.html [END]

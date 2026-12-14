@@ -1,0 +1,43 @@
+{
+  "all": [
+    "diagonal-fe",
+    "diagonal-fd",
+    "diagonal-te",
+    "diagonal-td",
+    "vistoriador",
+    "frente",
+    "traseira",
+    "lateral-d",
+    "lateral-d-placa",
+    "lateral-e",
+    "lateral-e-placa",
+    "painel",
+    "cambio",
+    "retrovisor",
+    "parabrisa",
+    "vidros",
+    "chassi",
+    "chassi-vidro",
+    "placa-dianteira",
+    "placa-traseira",
+    "placa",
+    "estepe",
+    "medida-pneu",
+    "pneu-de",
+    "pneu-dd",
+    "pneu-td",
+    "pneu-te",
+    "motor"
+  ],
+  "main": [
+    "diagonal-fe",
+    "diagonal-fd",
+    "diagonal-te",
+    "diagonal-td",
+    "chassi",
+    "chassi-vidro"
+  ],
+  "extra": [
+    "placa"
+  ]
+}

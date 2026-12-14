@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/bootstrap.php';
+function check(bool $value, string $rule): void { if (!$value) { fwrite(STDERR,$rule."\n"); exit(1); } }
+check(validMoney('85000.00') && validMoney('') && validMoney('92500.5') && !validMoney('85.000,00') && !validMoney('-1'), 'Valor FIPE e de venda em formato decimal');
+check(validKm('45320') && !validKm('45.320 km') && !validKm('-1'), 'KM numérico');
+check(count(positions()['main'])===6 && count(positions()['all'])===28 && positions()['extra']===['placa'],'Seis principais, 21 adicionais e a placa em destaque');
+check(statusFor(positions()['main'])==='principais_completas','Adicionais opcionais');
+check(statusFor(positions()['all'])==='concluida','100% com todas as fotos');
+check(statusFor([])==='aguardando_fotos','Cadastro antes das fotos');
+check(statusFor(['placa'])==='aguardando_fotos' && statusFor(array_values(array_diff(positions()['all'],['placa'])))==='concluida','Placa em destaque não conta no andamento');
+$endpoint=is_file(__DIR__.'/public/index.php') ? __DIR__.'/public/index.php' : dirname(__DIR__).'/api/index.php';
+$source=file_get_contents($endpoint);
+check(str_contains($source,'ON DELETE CASCADE') || str_contains((string)file_get_contents(__DIR__.'/mysql.sql'),'ON DELETE CASCADE'),'Fotos excluídas em cascata com o veículo');
+check(str_contains($source,'$document=$temDoc ? saveFile(\'documento\',false) : \'\'') && str_contains($source,'if ($temDoc) { sql(\'INSERT INTO vistoria_documentos'),'Cadastro aceita carro sem CRLV');
+check(str_contains($source,'DELETE FROM vistorias WHERE id=? AND usuario_id=?') && str_contains($source,'deleteFilesAfterCommit($paths)'),'Exclusão remove cadastro, documento e fotos após confirmar no banco');
+$publico=publicRecord(['link_publico'=>'x','fotos'=>(object)['placa'=>['url'=>'p'],'diagonal-fd'=>['url'=>'a']],'historico'=>(object)['diagonal-fd'=>[['url'=>'a'],['url'=>'velha']]],'documentos'=>[['id'=>'novo'],['id'=>'antigo']],'renavam'=>'123']);
+check(!isset($publico['fotos']->placa) && isset($publico['fotos']->{'diagonal-fd'}) && !isset($publico['historico']) && $publico['documentos']===[['id'=>'novo']] && $publico['renavam']===null && !isset($publico['link_publico']),'Link público sem a foto da placa, sem histórico e só com o CRLV atual');
+check(str_contains($source,"if (\$method!=='GET') fail(405,'Somente leitura.');"),'Link público é somente leitura');
+check(precoFoto('principal')===300.0 && precoFoto('adicional')===250.0 && precoFoto('atualizacao')===299.0,'Foto principal a 300 reais, adicional a 250 e atualização a 299');
+check(tipoFoto('diagonal-fe',false)==='principal' && tipoFoto('motor',false)==='adicional' && tipoFoto('placa',false)==='adicional','Primeiro pedido usa o grupo da posição');
+check(tipoFoto('diagonal-fe',true)==='atualizacao' && tipoFoto('motor',true)==='atualizacao' && precoFoto(tipoFoto('motor',true))===299.0,'Qualquer posição de pedido posterior custa 299, mesmo sem foto anterior');
+check(TIPOS_CONTA===['admin','cliente'],'Só existem contas de administrador e de cliente');
+check(str_contains($source,"if (\$method === 'POST' && \$path === '/auth/register') fail(403,'Somente administradores criam contas.');") && str_contains($source,"if (!\$user['admin']) fail(403,'Somente administradores criam contas.');"),'Só administradores criam contas novas');
+check(ANALISES===['pre_analise','em_analise','aprovado'] && str_contains($source,"COALESCE(analise,'pre_analise')"),'Pedido finalizado começa em pré-análise; o cliente segue para em análise e aprovado');
+check(str_contains($source,"!in_array(\$match[2] ?? '',['/pedido','/pedido/informar','/analise'],true)) fail(403,'Somente administradores podem alterar.')"),'Clientes pedem, avisam o pagamento e mudam a própria análise; só administradores alteram o resto');
+check(PRAZO_ENTREGA_HORAS===24,'Entrega em 24 horas a partir do pagamento confirmado');
+check(diasLink(null)===1 && diasLink(1)===1 && diasLink(7)===7 && diasLink(8)===1 && diasLink(0)===1 && diasLink('3')===1,'Link público vale 24 horas, ou de 1 a 7 dias quando o administrador escolhe');
+check(str_contains($source,'v.link_expira_em>UTC_TIMESTAMP()'),'Link público vencido deixa de abrir');
+$publico=publicRecord(['fotos'=>(object)[],'pedido'=>['pagas'=>[]],'dono'=>'a','responsavel'=>'b','responsavel_id'=>'c','analise'=>'aprovado']);
+check(!isset($publico['analise']) && !isset($publico['pedido']) && !isset($publico['dono']) && !isset($publico['responsavel']) && !isset($publico['responsavel_id']),'Link público sem dados de cobrança nem de contas');
+$pix=pixEstatico('7d016c11-a58b-46d5-b9c2-a5d0d48de791','2610','0b0e7c1a-1111-4222-8333-444455556666');
+check(pixCrc('123456789')==='29B1' && str_starts_with($pix,'000201') && str_contains($pix,'0136'.'7d016c11-a58b-46d5-b9c2-a5d0d48de791') && str_contains($pix,'54072610.00') && str_contains($pix,'05250b0e7c1a11114222833344445') && pixCrc(substr($pix,0,-4))===substr($pix,-4),'PIX com a chave da empresa, o valor fixo do pedido e conferência válida');
+check(gerarPix(['valor'=>'550.00','referencia'=>'pedido-teste'])['pix']===pixEstatico(PIX_CHAVE_PADRAO,'550.00','pedido-teste'),'Cobrança PIX estática, sem provedor externo');
+echo "23 regras PHP verificadas.\n";
+if (getenv('MOSTRAR_PIX')) echo $pix."\n";
