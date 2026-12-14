@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import frota from "@/assets/frota-login.asset.json";
 import { toast } from "sonner";
 import { login } from "@/lib/external.functions";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,12 @@ export function Entrar({ aviso }: { aviso?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível entrar."); }
     finally { setBusy(false); }
   }
-  return <main className="relative flex min-h-svh items-center justify-center bg-background px-4 py-8">
-    <div className="absolute right-4 top-4 sm:right-6 sm:top-5"><Logo /></div>
-    <section aria-label="Acesso à Vistoria Online" className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-sm">
-        <h1 className="text-xl font-semibold tracking-tight">Entrar</h1>
+  return <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden px-4 py-8">
+    <img src={frota.url} alt="Frota com carros de diferentes tipos reunidos" width={1792} height={1008} fetchPriority="high" className="absolute inset-0 -z-20 size-full object-cover" />
+    <div className="login-backdrop absolute inset-0 -z-10" />
+    <section aria-label="Acesso à Vistoria Online" className="login-panel w-full max-w-sm rounded-2xl border border-border/80 bg-card/85 p-6 backdrop-blur-xl">
+        <div className="mb-5 flex justify-center"><Logo /></div>
+        <h1 className="sr-only">Entrar</h1>
         {aviso && <p className="mt-4 rounded-lg bg-accent p-3 text-sm text-accent-foreground">{aviso}</p>}
         <form onSubmit={enviar} className="mt-5 space-y-4">
           <div className="space-y-2"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" maxLength={254} placeholder="seu@email.com" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>

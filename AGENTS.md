@@ -65,4 +65,4 @@ use the editor.
 - AndamentoPedido.tsx presents service stages separately from the owner-only analysis field; both transports call the same PHP actions.
 - Use Logo.tsx and favicon.svg for the shared Vistoria Online identity across both targets.
 
-- Keep the soft green palette in styles.css tokens; the signed-out login is a minimal compact card with the logo top-right and no top bar (AppHeader renders only with a session or on public links).
+- Keep the soft green palette in styles.css tokens; the signed-out login is a minimal compact card with the logo inside the card over the fleet background photo, and no top bar (AppHeader renders only with a session or on public links).
