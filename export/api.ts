@@ -10,7 +10,7 @@ export async function session(): Promise<{ usuario: string; email?: string | nul
   try { return await request('/auth/me'); } catch { return null; }
 }
 export async function login({ data }: { data: { email: string; senha: string } }): Promise<{ ok: boolean }> {
-  return request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  return request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, usuario: data.email }) });
 }
 export async function logout(): Promise<{ ok: boolean }> { return request('/auth/logout', { method: 'POST' }); }
 export async function listar(): Promise<Vistoria[]> { return request('/vistorias'); }

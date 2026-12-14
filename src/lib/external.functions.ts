@@ -36,7 +36,7 @@ export const session = createServerFn({ method: "GET" }).handler(async () => {
   catch { deleteCookie("vistoria_session", sessionCookieOptions); return null; }
 });
 export const login = createServerFn({ method: "POST" }).inputValidator((value) => z.object({ email: z.string().trim().toLowerCase().email().max(254), senha: z.string().min(1).max(128) }).parse(value)).handler(async ({ data }) => {
-  const result = z.object({ token: z.string().min(20).max(4096) }).parse(await (await external("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }, false)).json());
+  const result = z.object({ token: z.string().min(20).max(4096) }).parse(await (await external("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, usuario: data.email }) }, false)).json());
   setCookie("vistoria_session", result.token, { ...sessionCookieOptions, maxAge: 28800 });
   return { ok: true };
 });
