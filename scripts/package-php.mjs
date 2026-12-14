@@ -50,6 +50,7 @@ const require = "require dirname(__DIR__).'/bootstrap.php';";
 if (!endpoint.includes(require)) throw new Error('Caminho do bootstrap mudou em external-php/public/index.php.');
 await writeFile(join(output, 'api/index.php'), endpoint.replace(require, "require dirname(__DIR__).'/vistoriaautos-service/bootstrap.php';"));
 await copyFile('export/apache.htaccess', join(output, '.htaccess'));
+await copyFile('build.bat', join(output, 'build.bat'));
 await writeFile(join(output, 'INSTALACAO.txt'), [
   'Envie TODO o conteúdo desta pasta dist (incluindo os arquivos .htaccess ocultos) para a pasta pública do domínio.',
   'PHP 8.2+ com pdo_mysql. Os endereços das telas usam # (ex.: /#/nova), sem regras de reescrita.',
