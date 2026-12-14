@@ -17,3 +17,8 @@
 - [ ] Testar e gerar pacote atualizado.
 - [ ] Associar anjoip a anjoip@msn.com e redefinir senha no servidor próprio; depende de acesso autorizado ou execução privada pelo proprietário.
 - [ ] Ativar envio de códigos; aguarda remetente e envio PHP do servidor.
+
+## Domínio vistoriaonline.apipainel.com.br
+- [ ] Definir destino do domínio: servidor próprio que recebe o dist, ou app publicado no Lovable.
+- [ ] Criar o registro DNS vistoriaonline no provedor do apipainel.com.br (hoje o nome não resolve).
+- [ ] Ajustar endereço da API e cookies de sessão para o domínio final.
