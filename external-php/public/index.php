@@ -310,7 +310,8 @@ try {
     if (preg_match('#^/vistorias/([a-f0-9-]{36})/link-publico$#D',$path,$match)) {
         // POST cria (ou troca) o endereço público do carro, válido por 1 a 7 dias (24 horas se nada for escolhido); DELETE desativa.
         $row=sql('SELECT id FROM vistorias WHERE id=? AND usuario_id=?',[$match[1],$own])->fetch(); if (!$row) fail(404,'Cadastro não encontrado.');
-        if ($method==='POST' && !sql("SELECT 1 FROM pedidos WHERE vistoria_id=? AND status='finalizado'",[$match[1]])->fetch()) fail(409,'Finalize o pedido antes de liberar o link.');
+        // O acesso administrativo já foi validado acima. Recriar um link não depende
+        // de pedidos: carros antigos também podem ser compartilhados novamente.
         if ($method==='POST') sql('UPDATE vistorias SET link_publico=?,link_expira_em=UTC_TIMESTAMP() + INTERVAL ? DAY WHERE id=?',[bin2hex(random_bytes(24)),diasLink(body()['dias'] ?? null),$match[1]]);
         elseif ($method==='DELETE') sql('UPDATE vistorias SET link_publico=NULL,link_expira_em=NULL WHERE id=?',[$match[1]]);
         else fail(405,'Método não permitido.');

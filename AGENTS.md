@@ -51,6 +51,7 @@ use the editor.
 - Keep money values as decimal strings ("85000.00") between screens and the PHP service, and format/parse them only through src/lib/moeda.ts, so every screen shows the same currency format.
 
 - Public links are per car (`vistorias.link_publico`, 48-hex token) and read-only via `/publico/<token>`; `publicRecord()` strips the plate photo, history and older CRLVs so shared pages never leak them.
+- Public-link creation and revocation use the existing administrative car-access gate, not order history; legacy cars must support generating a fresh token after revocation.
 - Confirm destructive actions with `useConfirmar()` from src/components/Confirmar.tsx, never `window.confirm`, so every alert matches the theme; photo deletion instead confirms in the version pickers (src/components/ExcluirVersoes.tsx per photo, ApagarVersoes.tsx for all photos), which carries the same irreversible warning.
 - Photo metadata is rewritten only in the browser (src/lib/metadados-imagem.ts, piexifjs, output JPEG); photos reach it via `lerFoto` in both transports, and the timing/device rules live in src/lib/metadados.ts.
 

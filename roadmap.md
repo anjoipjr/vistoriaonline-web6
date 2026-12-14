@@ -1,4 +1,6 @@
 # Finalização Vistoria Online
+- [x] Remover a trava de pedido ao recriar links públicos; testar desativação e geração de outro endereço.
+- [x] Preparar código-fonte atualizado zipado com todas as imagens, sem dist pronto.
 - [x] Concluir tela do pedido, produção, link e análise do cliente.
 - [x] Concluir gestão administrativa de usuários e marca compartilhada.
 - [x] Corrigir exigência indevida de conexão Cloud na entrada.

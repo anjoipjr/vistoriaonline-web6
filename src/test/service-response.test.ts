@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readServiceResponse } from '@/lib/service-response';
 
 describe('Service responses in both environments', () => {
+  it('identifies the old PHP public-link restriction without leaking diagnostics', async () => {
+    const response = new Response(JSON.stringify({ error: 'Finalize o pedido antes de liberar o link.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+    await expect(readServiceResponse(response)).rejects.toThrow('Atualize o PHP com a correção dos links públicos.');
+  });
   it('rejects an unexecuted PHP file instead of exposing its contents', async () => {
     const response = new Response('<?php declare(strict_types=1);', { headers: { 'Content-Type': 'application/octet-stream' } });
     await expect(readServiceResponse(response)).rejects.toThrow('Verifique se o PHP está ativo');
