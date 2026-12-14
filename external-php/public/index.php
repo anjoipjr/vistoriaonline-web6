@@ -110,7 +110,9 @@ try {
     $host = (string)($_SERVER['HTTP_HOST'] ?? '');
     $app = config('APP_URL') ?: (preg_match('/^[A-Za-z0-9.-]+(:\d+)?$/D', $host) ? 'https://'.$host : '');
     $key = config('VISTORIA_API_KEY') ?: (config('MYSQL_PASSWORD') !== '' ? hash('sha256', 'vistoriaautos|'.config('MYSQL_PASSWORD').'|'.config('MYSQL_DATABASE')) : '');
-    if (!str_starts_with($app,'https://') || strlen($key)<32) throw new RuntimeException('Configuração segura ausente.');
+    // conexao.php sem senha do banco (cópia em branco enviada por cima da configurada): aviso claro, sem expor dados.
+    if (strlen($key)<32) fail(503,'Servidor sem configuração: preencha o conexao.php.');
+    if (!str_starts_with($app,'https://')) throw new RuntimeException('Configuração segura ausente.');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     // Rota em ?r=/auth/login (Nginx sem reescrita) ou no caminho /api/... (Apache).
     $route = $_GET['r'] ?? null;

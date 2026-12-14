@@ -41,8 +41,11 @@ await cp('external-php/public', join(output, 'api'), { recursive: true });
 const service = join(output, 'vistoriaautos-service');
 await mkdir(join(service, 'uploads'), { recursive: true });
 for (const file of ['bootstrap.php', 'positions.json', 'mysql.sql', 'install.php', 'test.php', 'cleanup.php']) await copyFile(join('external-php', file), join(service, file));
-if (await stat('conexao.php').catch(() => null)) await copyFile('conexao.php', join(service, 'conexao.php'));
-else console.warn('Aviso: conexao.php não encontrado na raiz; crie-o em dist/vistoriaautos-service/.');
+// Um conexao.php sem senha nunca vai para dist: enviado ao servidor, ele apagaria a configuração real e derrubaria o login.
+const conexao = await readFile('conexao.php', 'utf8').catch(() => null);
+const preenchido = (nome) => new RegExp(`define\\(\\s*['"]${nome}['"]\\s*,\\s*['"][^'"]+['"]`).test(conexao ?? '');
+if (conexao !== null && preenchido('DB_PASS') && preenchido('VISTORIA_API_KEY')) await copyFile('conexao.php', join(service, 'conexao.php'));
+else console.warn('\nATENÇÃO: conexao.php da raiz está ausente ou sem DB_PASS/VISTORIA_API_KEY. Ele NÃO foi copiado para dist; mantenha o conexao.php que já está no servidor.\n');
 await writeFile(join(service, '.htaccess'), 'Require all denied\n');
 await writeFile(join(service, 'uploads', '.htaccess'), 'Require all denied\n');
 const endpoint = await readFile('external-php/public/index.php', 'utf8');

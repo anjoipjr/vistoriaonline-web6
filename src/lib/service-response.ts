@@ -19,6 +19,7 @@ export async function readServiceResponse(response: Response): Promise<unknown> 
     if (typeof error === 'string' && avisos.includes(error)) throw new Error(error);
     if (response.status === 401 || response.status === 403) throw new Error('Acesso não autorizado. Verifique seu login e a conexão entre os dois locais.');
     if (response.status === 404 && error === 'Link indisponível.') throw new Error('Este link público não está mais disponível.');
+    if (response.status === 503 && error === 'Servidor sem configuração: preencha o conexao.php.') throw new Error('O servidor está sem a senha do banco. Preencha DB_PASS e VISTORIA_API_KEY em vistoriaautos-service/conexao.php no servidor.');
     if (response.status === 429) throw new Error('Muitas tentativas. Aguarde antes de tentar novamente.');
     throw new Error('O serviço não conseguiu concluir a operação.');
   }
