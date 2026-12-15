@@ -180,7 +180,7 @@ try {
     }
     if ($method==='GET' && $path==='/usuarios') {
         if (!$user['admin']) fail(403,'Somente administradores.');
-        reply(array_map(fn($u)=>['id'=>$u['id'],'usuario'=>$u['usuario']],sql('SELECT id,usuario FROM usuarios WHERE ativo=1 AND admin=1 ORDER BY usuario LIMIT 500')->fetchAll()));
+        reply(array_map(fn($u)=>['id'=>$u['id'],'usuario'=>$u['usuario']],sql('SELECT id,usuario FROM usuarios WHERE ativo=1 AND aprovado=1 AND admin=1 ORDER BY usuario LIMIT 500')->fetchAll()));
     }
     // Contas e seus tipos: só administradores veem e mudam; ninguém muda o próprio tipo (sempre sobra um administrador).
     if ($method==='GET' && $path==='/contas') {
@@ -226,7 +226,7 @@ try {
         if (!$user['admin']) fail(403,'Somente administradores.');
         $tipo=body()['tipo'] ?? null; if (!is_string($tipo) || !in_array($tipo,TIPOS_CONTA,true)) fail(400,'Tipo de conta inválido.');
         if ($match[1]===$user['id']) fail(409,'Você não pode mudar o tipo da sua própria conta.');
-        if (!sql('SELECT 1 FROM usuarios WHERE id=? AND ativo=1',[$match[1]])->fetch()) fail(404,'Conta não encontrada.');
+        if (!sql('SELECT 1 FROM usuarios WHERE id=? AND ativo=1 AND aprovado=1',[$match[1]])->fetch()) fail(404,'Conta não encontrada.');
         sql('UPDATE usuarios SET tipo=?,admin=? WHERE id=?',[$tipo,$tipo==='admin'?1:0,$match[1]]);
         // Quem deixa de administrar também deixa de ser responsável por pedidos.
         if ($tipo!=='admin') sql('UPDATE vistorias SET responsavel_id=NULL WHERE responsavel_id=?',[$match[1]]);
@@ -266,7 +266,7 @@ try {
     }
     if ($method==='POST' && preg_match('#^/vistorias/([a-f0-9-]{36})/responsavel$#D',$path,$match)) {
         $rid=body()['usuario_id'] ?? null;
-        if ($rid!==null && (!is_string($rid) || !sql('SELECT 1 FROM usuarios WHERE id=? AND ativo=1 AND admin=1',[$rid])->fetch())) fail(400,'Responsável inválido.');
+        if ($rid!==null && (!is_string($rid) || !sql('SELECT 1 FROM usuarios WHERE id=? AND ativo=1 AND aprovado=1 AND admin=1',[$rid])->fetch())) fail(400,'Responsável inválido.');
         sql('UPDATE vistorias SET responsavel_id=? WHERE id=?',[$rid,$match[1]]); reply(['ok'=>true]);
     }
     if ($method==='POST' && preg_match('#^/vistorias/([a-f0-9-]{36})/pedido$#D',$path,$match)) {
