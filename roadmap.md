@@ -24,3 +24,9 @@
 - [ ] Definir destino do domínio: servidor próprio que recebe o dist, ou app publicado no Lovable.
 - [ ] Criar o registro DNS vistoriaonline no provedor do apipainel.com.br (hoje o nome não resolve).
 - [ ] Ajustar endereço da API e cookies de sessão para o domínio final.
+
+## Cadastro na tela de entrada
+- [x] Reativar "Cadastre-se" com e-mail e senha; conta nova espera aprovação do administrador em Usuários.
+- [x] Opção de lembrar os dados de acesso no aparelho.
+- [ ] Entrar com Google: aguarda o usuário criar as credenciais no Google e definir o endereço final do site.
+- [ ] Usuário gerar e enviar o dist novo ao servidor para o cadastro e a aprovação funcionarem (o servidor atual ainda recusa cadastros).

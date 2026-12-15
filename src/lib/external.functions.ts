@@ -40,6 +40,11 @@ export const login = createServerFn({ method: "POST" }).inputValidator((value) =
   setCookie("vistoria_session", result.token, { ...sessionCookieOptions, maxAge: 28800 });
   return { ok: true };
 });
+// Cadastro público: a conta fica aguardando a aprovação de um administrador e não abre sessão.
+export const cadastrarConta = createServerFn({ method: "POST" }).inputValidator((value) => z.object({ email: z.string().trim().toLowerCase().email().max(254), senha: z.string().min(6).max(128) }).parse(value)).handler(async ({ data }) => {
+  await external("/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }, false);
+  return { ok: true };
+});
 export const logout = createServerFn({ method: "POST" }).handler(async () => {
   try { await external("/auth/logout", { method: "POST" }); } finally { deleteCookie("vistoria_session", sessionCookieOptions); }
   return { ok: true };
@@ -217,9 +222,13 @@ export const definirAnalise = createServerFn({ method: "POST" }).inputValidator(
 });
 // Contas: só administradores veem, criam, mudam o tipo e definem senha nova.
 const tipoContaSchema = z.enum(["admin", "cliente"]);
-export const listarContas = createServerFn({ method: "GET" }).handler(async () => z.array(z.object({ id: z.string(), usuario: z.string(), email: z.string().nullable().optional(), tipo: z.string(), created_at: z.string() })).max(500).parse(await (await external("/contas")).json()));
+export const listarContas = createServerFn({ method: "GET" }).handler(async () => z.array(z.object({ id: z.string(), usuario: z.string(), email: z.string().nullable().optional(), tipo: z.string(), aprovado: z.boolean().optional(), created_at: z.string() })).max(500).parse(await (await external("/contas")).json()));
 export const criarConta = createServerFn({ method: "POST" }).inputValidator((v) => z.object({ email: z.string().trim().toLowerCase().email().max(254), senha: z.string().min(6).max(128), tipo: tipoContaSchema }).parse(v)).handler(async ({ data }) => {
   await external("/contas", jsonPost(data));
+  return { ok: true };
+});
+export const decidirCadastro = createServerFn({ method: "POST" }).inputValidator((v) => z.object({ id: z.string().uuid(), aprovar: z.boolean() }).parse(v)).handler(async ({ data }) => {
+  await external(`/contas/${data.id}/${data.aprovar ? "aprovar" : "recusar"}`, { method: "POST" });
   return { ok: true };
 });
 export const mudarTipoConta = createServerFn({ method: "POST" }).inputValidator((v) => z.object({ id: z.string().uuid(), tipo: tipoContaSchema }).parse(v)).handler(async ({ data }) => {

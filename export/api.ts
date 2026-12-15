@@ -12,6 +12,9 @@ export async function session(): Promise<{ usuario: string; email?: string | nul
 export async function login({ data }: { data: { email: string; senha: string } }): Promise<{ ok: boolean }> {
   return request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, usuario: data.email }) });
 }
+export async function cadastrarConta({ data }: { data: { email: string; senha: string } }): Promise<{ ok: boolean }> {
+  await request('/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return { ok: true };
+}
 export async function logout(): Promise<{ ok: boolean }> { return request('/auth/logout', { method: 'POST' }); }
 export async function listar(): Promise<Vistoria[]> { return request('/vistorias'); }
 export async function obter({ data }: { data: { id: string } }): Promise<Vistoria> { return request(`/vistorias/${encodeURIComponent(data.id)}`); }
@@ -82,7 +85,8 @@ const ok = async (path: string, init: RequestInit = { method: 'POST' }): Promise
 export async function informarPagamento({ data }: { data: { id: string } }): Promise<{ ok: boolean }> { return ok(`/vistorias/${encodeURIComponent(data.id)}/pedido/informar`); }
 export async function finalizarPedido({ data }: { data: { id: string } }): Promise<{ ok: boolean }> { return ok(`/vistorias/${encodeURIComponent(data.id)}/pedido/finalizar`); }
 export async function definirAnalise({ data }: { data: { id: string; status: 'pre_analise' | 'em_analise' | 'aprovado' } }): Promise<{ ok: boolean }> { return ok(`/vistorias/${encodeURIComponent(data.id)}/analise`, json({ status: data.status })); }
-export async function listarContas(): Promise<{ id: string; usuario: string; email?: string | null; tipo: string; created_at: string }[]> { return request('/contas'); }
+export async function listarContas(): Promise<{ id: string; usuario: string; email?: string | null; tipo: string; aprovado?: boolean; created_at: string }[]> { return request('/contas'); }
+export async function decidirCadastro({ data }: { data: { id: string; aprovar: boolean } }): Promise<{ ok: boolean }> { return ok(`/contas/${encodeURIComponent(data.id)}/${data.aprovar ? 'aprovar' : 'recusar'}`); }
 export async function criarConta({ data }: { data: { email: string; senha: string; tipo: 'admin' | 'cliente' } }): Promise<{ ok: boolean }> { return ok('/contas', json(data)); }
 export async function mudarTipoConta({ data }: { data: { id: string; tipo: 'admin' | 'cliente' } }): Promise<{ ok: boolean }> { return ok(`/contas/${encodeURIComponent(data.id)}/tipo`, json({ tipo: data.tipo })); }
 export async function redefinirSenhaConta({ data }: { data: { id: string; senha: string } }): Promise<{ ok: boolean }> { return ok(`/contas/${encodeURIComponent(data.id)}/senha`, json({ senha: data.senha })); }

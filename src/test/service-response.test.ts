@@ -42,4 +42,8 @@ describe('Service responses in both environments', () => {
     const response = new Response('{"error":"Sessão inválida."}', { status: 401, headers: { 'Content-Type': 'application/json' } });
     await expect(readServiceResponse(response)).rejects.toThrow('Sua sessão expirou. Faça login novamente.');
   });
+  it('tells a pending sign-up to wait for the administrator', async () => {
+    const response = new Response('{"error":"Seu cadastro aguarda a aprovação do administrador."}', { status: 403, headers: { 'Content-Type': 'application/json' } });
+    await expect(readServiceResponse(response)).rejects.toThrow('Seu cadastro aguarda a aprovação do administrador.');
+  });
 });

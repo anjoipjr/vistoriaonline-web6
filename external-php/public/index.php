@@ -143,19 +143,28 @@ try {
         reply(publicRecord(record($row)));
     }
     $token = $api ? preg_replace('/^Bearer /','',$_SERVER['HTTP_AUTHORIZATION'] ?? '') : ($_COOKIE['vistoria_session'] ?? '');
-    if ($method === 'POST' && $path === '/auth/register') fail(403,'Somente administradores criam contas.');
+    if ($method === 'POST' && $path === '/auth/register') {
+        // Cadastro público: a conta nasce como cliente e só entra depois que um administrador aprovar.
+        $data=body(); $email=strtolower(trim(field($data,'email',254,true))); $password=field($data,'senha',128,true);
+        if (!emailValido($email)) fail(422,'Informe um e-mail válido.');
+        if (strlen($password)<6) fail(422,'A senha deve ter pelo menos 6 caracteres.');
+        if (sql('SELECT 1 FROM usuarios WHERE LOWER(usuario)=?',[$email])->fetch()) fail(409,'Este e-mail já está cadastrado.');
+        sql('INSERT INTO usuarios (id,usuario,senha_hash,admin,tipo,aprovado) VALUES (?,?,?,0,?,0)',[uuid(),$email,password_hash($password,PASSWORD_DEFAULT),'cliente']);
+        reply(['ok'=>true]);
+    }
     if ($method === 'POST' && $path === '/auth/login') {
         // Entra com o e-mail (ou o nome antigo) gravado em usuario; sem bloqueio por tentativas.
         $data=body(); $email=strtolower(trim(field($data,'email',254,true))); $password=field($data,'senha',128,true);
-        $user=sql('SELECT id,senha_hash FROM usuarios WHERE LOWER(usuario)=? AND ativo=1',[$email])->fetch();
+        $user=sql('SELECT id,senha_hash,aprovado FROM usuarios WHERE LOWER(usuario)=? AND ativo=1',[$email])->fetch();
         $hash=$user ? $user['senha_hash'] : '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
         if (!password_verify($password,$hash) || !$user) fail(401,'Login inválido.');
+        if (!(int)$user['aprovado']) fail(403,'Seu cadastro aguarda a aprovação do administrador.');
         $token=bin2hex(random_bytes(32)); sql('INSERT INTO sessoes (token_hash,usuario_id,expires_at) VALUES (?,?,UTC_TIMESTAMP() + INTERVAL 8 HOUR)',[hash('sha256',$token),$user['id']]);
         if (!$api) setcookie('vistoria_session',$token,['expires'=>time()+28800,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         reply($api ? ['token'=>$token] : ['ok'=>true]);
     }
     if (!$token || !preg_match('/^[a-f0-9]{64}$/D',$token)) fail(401,'Faça login.');
-    $user=sql('SELECT u.id,u.usuario,u.tipo,u.senha_hash FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND u.ativo=1',[hash('sha256',$token)])->fetch();
+    $user=sql('SELECT u.id,u.usuario,u.tipo,u.senha_hash FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND u.ativo=1 AND u.aprovado=1',[hash('sha256',$token)])->fetch();
     if (!$user) fail(401,'Sessão inválida.');
     // Só o tipo "admin" entra no painel; o cliente pede, paga e acompanha.
     $user['admin']=$user['tipo']==='admin';
@@ -176,7 +185,7 @@ try {
     // Contas e seus tipos: só administradores veem e mudam; ninguém muda o próprio tipo (sempre sobra um administrador).
     if ($method==='GET' && $path==='/contas') {
         if (!$user['admin']) fail(403,'Somente administradores.');
-        reply(array_map(fn($u)=>['id'=>$u['id'],'usuario'=>$u['usuario'],'email'=>$u['usuario'],'tipo'=>$u['tipo'],'created_at'=>gmdate('c',strtotime($u['created_at'].' UTC'))],sql('SELECT id,usuario,tipo,created_at FROM usuarios WHERE ativo=1 ORDER BY usuario LIMIT 500')->fetchAll()));
+        reply(array_map(fn($u)=>['id'=>$u['id'],'usuario'=>$u['usuario'],'email'=>$u['usuario'],'tipo'=>$u['tipo'],'aprovado'=>(bool)$u['aprovado'],'created_at'=>gmdate('c',strtotime($u['created_at'].' UTC'))],sql('SELECT id,usuario,tipo,aprovado,created_at FROM usuarios WHERE ativo=1 ORDER BY aprovado,usuario LIMIT 500')->fetchAll()));
     }
     if ($method==='POST' && $path==='/contas') {
         // Contas novas só nascem aqui, criadas por um administrador.
@@ -187,6 +196,14 @@ try {
         if (strlen($password)<6) fail(422,'A senha deve ter pelo menos 6 caracteres.');
         if (sql('SELECT 1 FROM usuarios WHERE LOWER(usuario)=?',[$email])->fetch()) fail(409,'Este e-mail já está cadastrado.');
         sql('INSERT INTO usuarios (id,usuario,senha_hash,admin,tipo) VALUES (?,?,?,?,?)',[uuid(),$email,password_hash($password,PASSWORD_DEFAULT),$tipo==='admin'?1:0,$tipo]);
+        reply(['ok'=>true]);
+    }
+    // Cadastros feitos na tela de entrada: o administrador aprova (libera o acesso) ou recusa (apaga o pedido).
+    if ($method==='POST' && preg_match('#^/contas/([a-f0-9-]{36})/(aprovar|recusar)$#D',$path,$match)) {
+        if (!$user['admin']) fail(403,'Somente administradores.');
+        if (!sql('SELECT 1 FROM usuarios WHERE id=? AND ativo=1 AND aprovado=0',[$match[1]])->fetch()) fail(404,'Conta não encontrada.');
+        if ($match[2]==='aprovar') sql('UPDATE usuarios SET aprovado=1 WHERE id=?',[$match[1]]);
+        else sql('DELETE FROM usuarios WHERE id=? AND aprovado=0',[$match[1]]);
         reply(['ok'=>true]);
     }
     if ($method==='POST' && preg_match('#^/contas/([a-f0-9-]{36})/email$#D',$path,$match)) {

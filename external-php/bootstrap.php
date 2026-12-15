@@ -141,6 +141,14 @@ function ensureAnalise(): void {
     db()->exec("UPDATE usuarios SET tipo='cliente',admin=0 WHERE tipo NOT IN ('admin','cliente')");
     file_put_contents($flag, 'ok');
 }
+// v12: cadastro feito na tela de entrada espera a aprovação do administrador; contas que já existiam continuam liberadas.
+function ensureAprovacao(): void {
+    $flag = storage().'/.schema-v12';
+    if (is_file($flag)) return;
+    $has = sql("SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='usuarios' AND column_name='aprovado' LIMIT 1")->fetch();
+    if (!$has) db()->exec('ALTER TABLE usuarios ADD COLUMN aprovado TINYINT(1) NOT NULL DEFAULT 1');
+    file_put_contents($flag, 'ok');
+}
 function statusFor(array $keys): string {
     // Fotos em destaque (placa) têm histórico, mas não contam para o andamento.
     $p = positions(); $contam = array_diff($p['all'], $p['extra'] ?? []); $keys = array_intersect(array_unique($keys), $contam);
@@ -242,7 +250,7 @@ function ensureBanco(): void {
     }
     foreach (BANCO_EXIGIDO as $c) if (!isset($tem[$c])) {
         foreach (glob(storage().'/.schema-v*') ?: [] as $f) @unlink($f);
-        ensureSchema(); ensureOcultas(); ensureValores(); ensureLinkPublico(); ensureMetadados(); ensureCrlv(); ensurePedidos(); ensureEtapas(); ensureAnalise();
+        ensureSchema(); ensureOcultas(); ensureValores(); ensureLinkPublico(); ensureMetadados(); ensureCrlv(); ensurePedidos(); ensureEtapas(); ensureAnalise(); ensureAprovacao();
         break;
     }
     if ($tamanho>0 && $tamanho<254) db()->exec('ALTER TABLE usuarios MODIFY usuario VARCHAR(254) NOT NULL');
@@ -252,5 +260,5 @@ function ensureBanco(): void {
         if (!sql("SELECT 1 FROM usuarios WHERE email IS NOT NULL AND email<>'' AND usuario<>LOWER(email) LIMIT 1")->fetch()) db()->exec('ALTER TABLE usuarios DROP COLUMN email');
     }
 }
-const BANCO_EXIGIDO = ['usuarios.admin','usuarios.tipo','vistorias.ocultas','vistorias.valor_fipe','vistorias.valor_venda','vistorias.link_publico','vistorias.responsavel_id','vistorias.link_expira_em','vistorias.analise','vistoria_fotos.com_metadados','vistoria_documentos.arquivo_path','pedidos.informado_em','pedidos.itens','crlv_importacoes.campos'];
+const BANCO_EXIGIDO = ['usuarios.admin','usuarios.tipo','usuarios.aprovado','vistorias.ocultas','vistorias.valor_fipe','vistorias.valor_venda','vistorias.link_publico','vistorias.responsavel_id','vistorias.link_expira_em','vistorias.analise','vistoria_fotos.com_metadados','vistoria_documentos.arquivo_path','pedidos.informado_em','pedidos.itens','crlv_importacoes.campos'];
 function emailValido(string $email): bool { return strlen($email)<=254 && filter_var($email,FILTER_VALIDATE_EMAIL)!==false; }

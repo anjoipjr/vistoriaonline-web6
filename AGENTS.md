@@ -59,7 +59,7 @@ use the editor.
 - Orders are one pending `pedidos` row per car; a position counts as paid when it has a photo or belongs to a paid order (`pedidoInfo()`), and screens show that with src/components/SeloPago.tsx.
 - Access is decided once in index.php before the car routes: owners read their cars, non-admins may only create the photo order, admins also reach client-owned cars and cars they are responsible for; a missing `admin` flag from an older service means admin so the UI keeps working before the PHP is redeployed.
 - PIX charges go through gerarPix() in bootstrap.php as static BR Codes only; the administrator manually confirms payment, which starts the delivery deadline.
-- Entrar.tsx is sign-in only; /usuarios manages accounts for administrators, with PHP enforcing permissions. Initialize the first administrator with the private CLI installer.
+- Entrar.tsx offers sign-in and public sign-up; a signed-up account stays `usuarios.aprovado=0` and cannot log in until an administrator approves it on /usuarios (PHP enforces this at login and on every session). Initialize the first administrator with the private CLI installer.
 
 
 - Keep the external PHP session as the only authentication provider in Start middleware; unused Cloud authentication must not block loading.
